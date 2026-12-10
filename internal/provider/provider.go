@@ -24,6 +24,7 @@ import (
 	"allin/internal/provider/codex"
 	"allin/internal/provider/copilot"
 	"allin/internal/provider/deepseekweb"
+	"allin/internal/provider/doubaowork"
 	"allin/internal/provider/loomy"
 	"allin/internal/provider/minimax"
 	"allin/internal/provider/qoder"
@@ -93,7 +94,7 @@ var HTTPClient = &http.Client{
 		// WorkBuddy /v2/chat/completions 在 h2 下会一直等不到响应头
 		// （2026-12-09 实测：h2 20s 超时，HTTP/1.1 0.8s 返回 200 + SSE）。
 		// 网关用这个 client 转发上游聊天，统一走 HTTP/1.1。
-		ForceAttemptHTTP2:     false,
+		ForceAttemptHTTP2: false,
 	},
 }
 
@@ -118,6 +119,9 @@ func init() {
 	// Codex 走独立的 HTTP/1.1 客户端（ChatGPT 后端协商 h2 会被 reset），
 	// 也要带上内置根证书，否则 Android 上全员 x509 失败。
 	codex.SetCodexRootCAs(pool)
+	// 换票/网页协议客户端恢复严格校验后同样需要内置根证书。
+	antigravity.SetTokenRootCAs(pool)
+	doubaowork.SetRootCAs(pool)
 
 	// 所有供应商包共用同一份带内置 CA 的 Transport。
 	// 静态二进制在 Android 上找不到系统根证书（证书在 /system/etc/security/cacerts，
